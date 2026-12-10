@@ -1,0 +1,166 @@
+version: "3.8"
+
+services:
+  __APP_ID__:
+    # Official FUXA image
+    # (frangoteam/fuxa on Docker
+    # Hub, the frangoteam
+    # project's own image),
+    # version-pinned to the 1.3.6
+    # tag for amd64 and arm64
+    # (verified from the Docker
+    # Hub API), not latest. The
+    # image is bundled
+    # unmodified. FUXA is MIT
+    # licensed and the FUXA name
+    # belongs to its owner (see
+    # the .lang, disclosed in all
+    # 26 languages). It is a web
+    # SCADA/HMI editor and
+    # runtime in one container on
+    # this one port. No external
+    # database is used: the
+    # project, users, history
+    # (DAQ) and settings live in
+    # the TOS data folder
+    # (userDir=/data, below) in
+    # embedded SQLite databases.
+    image: frangoteam/fuxa:1.3.6
+    container_name: __APP_ID__
+    restart: unless-stopped
+    user: "0:0"
+    volumes:
+      - /Volume1/DockerAppData/__APP_ID__/data:/data
+    ports:
+      - "18330:1881"
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}
+      - userDir=/data
+    # Web port only (1881 inside
+    # the container; the editor
+    # and HMI views are at
+    # http://<NAS>:18330). The
+    # connection is unencrypted
+    # plain HTTP: use it only on
+    # a trusted LAN and never
+    # expose it to the internet
+    # (see the .lang, disclosed
+    # in all 26 languages).
+    # Authentication: upstream
+    # ships with security
+    # disabled and seeds a known
+    # default administrator
+    # password when the users
+    # database is first created,
+    # so this package never runs
+    # that way. On first start
+    # the entrypoint below
+    # generates a random admin
+    # password (48 hex chars
+    # from /dev/urandom), stores
+    # it in admin-password.txt
+    # in the app data folder
+    # (mode 600), writes
+    # mysettings.json with
+    # secureEnabled=true and a
+    # random JWT secretCode
+    # (mode 600), and pre-seeds
+    # the users database with
+    # the single "admin" account
+    # hashed from the generated
+    # password, so the upstream
+    # default is never created
+    # (verified live: the known
+    # default is rejected, the
+    # generated password signs
+    # in, and unauthenticated
+    # API calls are rejected).
+    # No fixed or default
+    # credential is packaged.
+    # Sign in as "admin" with
+    # the password from
+    # admin-password.txt in the
+    # app data folder. Deleting
+    # the data folder deletes
+    # the project, history and
+    # credentials; a new random
+    # password is generated on
+    # the next start.
+    # Privacy: anyone who can
+    # read the app data folder
+    # can read the project,
+    # history, settings and the
+    # admin password; protect
+    # and back up the folder
+    # (disclosed in all 26
+    # languages).
+    # Third-party API disclosure:
+    # by default this package
+    # sends no data to
+    # third-party APIs and no
+    # analytics or telemetry is
+    # sent. Industrial protocol
+    # connections (Modbus, OPC
+    # UA, Siemens S7, MQTT and
+    # similar) happen only to
+    # devices the administrator
+    # configures; connecting
+    # real equipment can affect
+    # physical processes, so
+    # test carefully and follow
+    # your site safety rules
+    # (disclosed in all 26
+    # languages).
+    # user: "0:0" is DELIBERATE.
+    # The image declares no User
+    # (root is its own default)
+    # and the entrypoint must
+    # create the credentials and
+    # data files in the TOS data
+    # folder, which may be
+    # root-owned; running as the
+    # image's node user could
+    # not write there. This root
+    # exemption is disclosed in
+    # the .lang in all 26
+    # languages and in the
+    # submission Remarks.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -e
+        mkdir -p /data/_appdata
+        if [ ! -s /data/admin-password.txt ]; then
+          head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n' > /data/admin-password.txt
+          chmod 600 /data/admin-password.txt
+        fi
+        if [ ! -s /data/_appdata/mysettings.json ]; then
+          secret=$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')
+          printf '{"secureEnabled":true,"secretCode":"%s","tokenExpiresIn":"1h"}' "$secret" > /data/_appdata/mysettings.json
+          chmod 600 /data/_appdata/mysettings.json
+        fi
+        if [ ! -s /data/_appdata/users.fuxap.db ]; then
+          node -e "const fs=require('fs');const sqlite3=require('sqlite3');const bcrypt=require('bcryptjs');const pw=fs.readFileSync('/data/admin-password.txt','utf8').trim();const db=new sqlite3.Database('/data/_appdata/users.fuxap.db');db.serialize(()=>{db.run('CREATE TABLE if not exists users (username TEXT PRIMARY KEY, fullname TEXT, password TEXT, groups INTEGER, info TEXT)');db.run('CREATE TABLE if not exists roles (name TEXT PRIMARY KEY, value TEXT)');db.run('INSERT OR REPLACE INTO users (username, fullname, password, groups) VALUES(?, ?, ?, ?)',['admin','Administrator Account',bcrypt.hashSync(pw,10),-1],err=>{if(err){console.error(err);process.exit(1)}db.close()})});"
+          chmod 600 /data/_appdata/users.fuxap.db
+        fi
+        exec node main.js
+    healthcheck:
+      # HTTP probe of the web UI
+      # root using the image's own
+      # node: exits 0 only when
+      # the server answers, and
+      # non-zero on connection
+      # failure (both verified
+      # live, including a wrong
+      # port).
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:1881/',r=>process.exit(r.statusCode<500?0:1)).on('error',()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+x-app-meta:
+  web:
+    port: 18330
+    protocol: http
