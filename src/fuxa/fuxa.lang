@@ -114,7 +114,7 @@ descript = "FUXA rulează un editor și runtime SCADA/HMI web într-un singur co
 [th-th]
 name = "FUXA"
 auth = "__PUBLISHER__"
-descript = ""
+descript = "FUXA runs a web SCADA/HMI editor and runtime in a single container on your TerraMaster NAS at http://<NAS>:18330, packaged unmodified from the official frangoteam/fuxa Docker Hub image (version 1.3.6; FUXA is MIT licensed and the FUXA name belongs to its owner). No external database is needed; the project, users, history and settings are stored in embedded SQLite in the app data folder. Authentication is enabled: a random admin password is generated on first start and stored in admin-password.txt in the data folder (the known upstream default password is never created); sign in as admin. The connection is unencrypted HTTP -- trusted LAN only, never expose it to the internet. Privacy: anyone who can read the app data folder can read the project, history, settings and the admin password; protect and back up the folder, deleting it deletes all data. Third-party API disclosure: by default no data is sent to third-party APIs and no analytics or telemetry is sent; industrial protocol connections (Modbus, OPC UA, Siemens S7, MQTT and similar) go only to devices the administrator configures, and connecting real equipment can affect physical processes, so test carefully and follow your site safety rules. First download about 222 MB."
 
 [vi-vn]
 name = "FUXA"
