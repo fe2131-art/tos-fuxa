@@ -1,6 +1,6 @@
 # fuxa for TOS 7 (TerraMaster App Center package)
 
-A TOS 7 Docker application package for fuxa 1.3.6-1,
+A TOS 7 Docker application package for fuxa 1.3.6-2,
 packaged unmodified from the official upstream Docker image.
 Official site: https://frangoteam.org/
 Help / documentation: https://github.com/frangoteam/FUXA/wiki
