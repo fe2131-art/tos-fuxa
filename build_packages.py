@@ -3,7 +3,7 @@
 import gzip, hashlib, io, json, re, tarfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent
-KEY = 'fuxa'; APP_ID = 'fuxa-fe2131art'; VERSION = '1.3.6-1'
+KEY = 'fuxa'; APP_ID = 'fuxa-fe2131art'; VERSION = '1.3.6-2'
 HOST_PORT = 18330; PUBLISHER = 'fe2131-art'
 HELP_URL = 'https://github.com/frangoteam/FUXA/wiki'; OFFICIAL_URL = 'https://frangoteam.org/'
 CATEGORY = 'Utilities'
